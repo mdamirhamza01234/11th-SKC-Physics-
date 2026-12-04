@@ -27,7 +27,6 @@ jobs:
         run: |
           mkdir -p www/pdfs www/libs/wasm
           cp index.html pdf-viewer.html knowledge.js figures.js www/
-          cp -r figs www/figs
           sed -i "s/var APP_BUILD = 0;/var APP_BUILD = ${{ github.run_number }};/" www/index.html
           grep -c "var APP_BUILD = ${{ github.run_number }};" www/index.html
           python3 arrange.py
@@ -73,6 +72,11 @@ jobs:
             echo "MainActivity: update-only version used"
           fi
           echo "Update notifier added (build ${{ github.run_number }})"
+
+      - name: Shrink APK (arm64 only)
+        run: |
+          sed -i '0,/defaultConfig {/s//defaultConfig {\n        ndk { abiFilters "arm64-v8a" }/' android/app/build.gradle
+          grep -n -A1 "defaultConfig {" android/app/build.gradle | head -4
 
       - name: Set app icon
         run: |
