@@ -103,6 +103,14 @@
   .upd-actions button { height: 48px; border-radius: 14px; font-size: 15px; font-weight: 700; }
   .upd-go { background: linear-gradient(135deg, #2563eb, #0891b2); color: #fff; box-shadow: 0 8px 22px rgba(37,99,235,.35); }
   .upd-later { color: var(--muted); background: transparent; }
+  .gdl { margin: 10px 0 4px; }
+  .gdl-bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .gdl-bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #22d3ee, #2563eb); transition: width .25s; }
+  .gdl-txt { margin-top: 6px; font-size: 12px; color: #c6d3ec; }
+  .btn2.prim { background: linear-gradient(135deg, #2563eb, #0891b2); color: #fff; border-color: transparent; }
+  .gtok { margin: 8px 0 4px; font-size: 12.5px; }
+  .gtok summary { cursor: pointer; color: #fbbf24; font-weight: 700; padding: 4px 0; }
+  .gtok .field { width: 100%; margin-top: 6px; }
   .upd-prog { margin-top: 16px; display: none; }
   .upd-prog.on { display: block; }
   .upd-prog .pb { height: 8px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
@@ -480,9 +488,9 @@
 
   /* ---------- launch splash (10s intro video) ---------- */
   html.splash-on, html.splash-on body { overflow: hidden; height: 100%; }
-  #splash { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: #0b0a08; transition: opacity .5s ease, visibility .5s; }
+  #splash { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: linear-gradient(#ecce91 0 50%, #d39a29 50% 100%); transition: opacity .5s ease, visibility .5s; }
   #splash.out { opacity: 0; visibility: hidden; }
-  #splash video { width: 100%; height: 100%; object-fit: contain; background: #0b0a08; display: block; }
+  #splash video { width: 100%; height: 100%; object-fit: contain; background: transparent; display: block; }
   #splash .skip { position: absolute; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 14px); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 </style>
 </head>
@@ -925,9 +933,25 @@
     <div class="box">
       <h4>On-device Gemma 3 1B (offline)</h4>
       <p class="hint" id="gemmaHint" style="margin:0">Model file (.task, ~528 MB) <b>models/gemma3-1b-it-int4.task</b> mein rakho, ya neeche se file chuno. Phone browser ko WebGPU support chahiye.</p>
+      <div class="gdl" id="gdl" hidden>
+        <div class="gdl-bar"><i id="gdlBar"></i></div>
+        <div class="gdl-txt" id="gdlTxt"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn2 prim" id="dlGemma" type="button" hidden>&#11015; Download Gemma 3 1B (529 MB)</button>
+        <button class="btn2" id="dlCancel" type="button" hidden>Pause / Cancel</button>
+      </div>
+      <details class="gtok" id="gtok" hidden>
+        <summary>Download ke liye Hugging Face token (zaroori)</summary>
+        <p class="hint">Gemma Google ka gated model hai. Ek baar: 1) huggingface.co par login 2) <b>litert-community/Gemma3-1B-IT</b> page par <b>Acknowledge license</b> dabao 3) Settings &rarr; Access Tokens &rarr; <b>Read</b> token banao 4) yahan paste karo.</p>
+        <input class="field" id="hfToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_&hellip;">
+        <p class="hint" style="margin-top:8px">Ya apna direct link (jaise GitHub release ka .task link) daalo, tab token nahi chahiye:</p>
+        <input class="field" id="gemmaUrl" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://&hellip;/gemma3-1b-it-int4.task">
+      </details>
       <div class="btn-row">
         <button class="btn2" id="loadGemma" type="button">Load from models/ folder</button>
         <button class="btn2" id="pickGemma" type="button">Choose file&hellip;</button>
+        <button class="btn2" id="delGemma" type="button" hidden>Delete model</button>
       </div>
       <input type="file" id="gemmaFile" accept=".task,.bin,.litertlm" hidden>
       <div class="status" id="gemmaStatus">Not loaded</div>
@@ -2194,9 +2218,65 @@
   $('pickGemma').addEventListener('click', function () { if (G) runLoad('pick'); else $('gemmaFile').click(); });
   $('gemmaFile').addEventListener('change', function () { if (this.files && this.files[0]) runLoad(this.files[0]); });
 
+  /* ---- in-app model download (like Google AI Edge Gallery) ---- */
+  var HF_URL = 'https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.task';
+  function lsg2(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lss2(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var dlBusy = false;
+  function mb(n) { return (n / 1048576).toFixed(n > 1e8 ? 0 : 1); }
+  function showDl(on, pct, txt) { $('gdl').hidden = !on; if (pct != null) $('gdlBar').style.width = Math.max(0, pct) + '%'; if (txt != null) $('gdlTxt').textContent = txt; }
+  function refreshModelUi() {
+    return G.status().then(function (st) {
+      var has = !!(st && st.hasModel);
+      $('delGemma').hidden = !has; $('dlGemma').hidden = has || dlBusy; $('gtok').hidden = has;
+      $('dlGemma').textContent = st && st.partial > 0 ? '\u2B07 Download jaari rakho (' + mb(st.partial) + ' MB ho chuka)' : '\u2B07 Download Gemma 3 1B (529 MB)';
+      return has;
+    });
+  }
+  async function startDownload() {
+    if (dlBusy) return;
+    var custom = $('gemmaUrl').value.trim(), tok = $('hfToken').value.trim();
+    lss2('skc_hf_tok', tok); lss2('skc_gemma_url', custom);
+    var url = custom || HF_URL;
+    if (!custom && !tok) { $('gtok').open = true; gSay('Pehle Hugging Face token daalo (neeche dropdown mein steps likhe hain) ya apna direct link do.', 'bad'); return; }
+    dlBusy = true; $('dlGemma').hidden = true; $('dlCancel').hidden = false; $('loadGemma').disabled = $('pickGemma').disabled = true;
+    var t0 = Date.now(), b0 = null, h = null;
+    showDl(true, 0, 'Download shuru ho raha hai\u2026'); gSay('Gemma download ho raha hai. Wi-Fi par rakho aur app khuli rakho.');
+    try {
+      h = await G.addListener('dlProgress', function (e) {
+        if (b0 == null) b0 = e.done;
+        var sp = (e.done - b0) / Math.max(1, (Date.now() - t0) / 1000);
+        var eta = e.total > 0 && sp > 1 ? Math.round((e.total - e.done) / sp) : 0;
+        showDl(true, e.pct, e.pct + '%  \u00b7  ' + mb(e.done) + ' / ' + mb(e.total) + ' MB' + (sp > 1 ? '  \u00b7  ' + (sp / 1048576).toFixed(1) + ' MB/s' : '') + (eta ? '  \u00b7  ~' + Math.ceil(eta / 60) + ' min' : ''));
+      });
+      await G.download({ url: url, token: custom ? '' : tok });
+      showDl(true, 100, 'Download complete \u2713');
+      await nativeLoad(false);
+    } catch (e) {
+      var m = String(e && (e.message || e) || '');
+      if (/cancel/i.test(m)) gSay('Download ruk gaya. "Download jaari rakho" se wahin se aage badhega.');
+      else if (/auth_401|auth_403/.test(m)) { $('gtok').open = true; gSay('Token galat hai ya Gemma license accept nahi hua. huggingface.co par litert-community/Gemma3-1B-IT page par "Acknowledge license" dabao, phir sahi Read token daalo.', 'bad'); }
+      else if (/space/i.test(m)) gSay('Phone mein jagah kam hai (~600 MB chahiye).', 'bad');
+      else gSay('Download fail: ' + m.slice(0, 80) + '. Dobara dabao, wahin se aage badhega.', 'bad');
+    } finally {
+      if (h && h.remove) h.remove();
+      dlBusy = false; $('dlCancel').hidden = true; $('loadGemma').disabled = $('pickGemma').disabled = false;
+      refreshModelUi().then(function (has) { if (has) setTimeout(function () { showDl(false); }, 2500); }).catch(function () {});
+    }
+  }
+
   if (G) {
     $('loadGemma').textContent = 'Load saved model';
-    $('gemmaHint').innerHTML = 'Gemma 3 1B <b>.task</b> file (~528 MB) <b>Choose file</b> se ek baar chuno. App use apne andar copy karke hamesha yaad rakhegi, phir offline chalega.';
+    $('hfToken').value = lsg2('skc_hf_tok'); $('gemmaUrl').value = lsg2('skc_gemma_url');
+    $('gemmaHint').innerHTML = 'Offline AI ke liye <b>Gemma 3 1B</b> (529 MB) ek baar download karo. Phir internet ke bina chalega. Download pause/resume ho sakta hai.';
+    $('pickGemma').textContent = 'Ya file chuno\u2026';
+    $('dlGemma').addEventListener('click', startDownload);
+    $('dlCancel').addEventListener('click', function () { G.cancelDownload().catch(function () {}); });
+    $('delGemma').addEventListener('click', function () {
+      if (!confirm('Downloaded Gemma model delete karna hai? Dobara 529 MB download karna padega.')) return;
+      G.deleteModel().then(function () { llm = null; gSay('Model delete ho gaya.'); updateStatus(); return refreshModelUi(); }).catch(function () {});
+    });
+    refreshModelUi().catch(function () {});
     G.status().then(function (st) {
       if (st && st.hasModel) { gSay('Saved model mila. Load ho raha hai…'); nativeLoad(false).catch(function (e) { gSay(e && e.message ? e.message : 'Gemma load nahi hua.', 'bad'); }); }
     }).catch(function () {});
