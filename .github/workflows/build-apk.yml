@@ -26,7 +26,7 @@ jobs:
       - name: Arrange web files into www/
         run: |
           mkdir -p www/pdfs www/libs/wasm
-          cp index.html pdf-viewer.html knowledge.js figures.js www/
+          cp index.html pdf-viewer.html knowledge.js figures.js intro.mp4 www/
           sed -i "s/var APP_BUILD = 0;/var APP_BUILD = ${{ github.run_number }};/" www/index.html
           grep -c "var APP_BUILD = ${{ github.run_number }};" www/index.html
           python3 arrange.py
