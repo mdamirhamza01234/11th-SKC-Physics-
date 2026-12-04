@@ -9,5 +9,6 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(GemmaPlugin.class);
         super.onCreate(savedInstanceState);
+        UpdateChecker.init(this);
     }
 }

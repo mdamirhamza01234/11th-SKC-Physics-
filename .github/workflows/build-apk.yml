@@ -28,6 +28,8 @@ jobs:
           mkdir -p www/pdfs www/libs/wasm
           cp index.html pdf-viewer.html knowledge.js figures.js www/
           cp -r figs www/figs
+          sed -i "s/var APP_BUILD = 0;/var APP_BUILD = ${{ github.run_number }};/" www/index.html
+          grep -c "var APP_BUILD = ${{ github.run_number }};" www/index.html
           python3 arrange.py
           cp genai_bundle.mjs www/libs/ 2>/dev/null || true
           cp genai_wasm* www/libs/wasm/ 2>/dev/null || true
@@ -54,6 +56,23 @@ jobs:
           else
             echo "::warning::GemmaPlugin.java / MainActivity.java repo root mein nahi mili - offline Gemma plugin skip"
           fi
+
+      - name: Add update notifier (background notification)
+        run: |
+          D=android/app/src/main/java/com/skc/physics11
+          mkdir -p "$D"
+          cp UpdateChecker.java "$D/"
+          sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"/' android/app/build.gradle
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q POST_NOTIFICATIONS "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' "$M"
+          mkdir -p android/app/src/main/res/values
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="update_build">%s</string>\n    <string name="update_repo">%s</string>\n</resources>\n' "${{ github.run_number }}" "${{ github.repository }}" > android/app/src/main/res/values/update_info.xml
+          if ! grep -q "UpdateChecker.init" "$D/MainActivity.java"; then
+            [ -f MainActivity.orig ] || cp "$D/MainActivity.java" MainActivity.orig
+            cp MainActivity.update-only.txt "$D/MainActivity.java"
+            echo "MainActivity: update-only version used"
+          fi
+          echo "Update notifier added (build ${{ github.run_number }})"
 
       - name: Set app icon
         run: |
@@ -85,13 +104,19 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
+          D=app/src/main/java/com/skc/physics11
           if ! ./gradlew assembleDebug --no-daemon; then
-            echo "::warning::Gemma plugin ke saath build fail hua - plugin ke bina dobara build kar raha hoon"
-            D=app/src/main/java/com/skc/physics11
+            echo "::warning::Gemma plugin ke saath build fail hua - plugin ke bina dobara build kar raha hoon (update notifier rahega)"
             rm -f "$D/GemmaPlugin.java"
-            if [ -f ../MainActivity.orig ]; then cp ../MainActivity.orig "$D/MainActivity.java"; fi
             sed -i '/tasks-genai/d' app/build.gradle
-            ./gradlew assembleDebug --no-daemon
+            cp ../MainActivity.update-only.txt "$D/MainActivity.java"
+            if ! ./gradlew assembleDebug --no-daemon; then
+              echo "::warning::Update notifier ke saath bhi build fail hua - uske bina build kar raha hoon"
+              rm -f "$D/UpdateChecker.java"
+              sed -i '/androidx.work:work-runtime/d' app/build.gradle
+              if [ -f ../MainActivity.orig ]; then cp ../MainActivity.orig "$D/MainActivity.java"; fi
+              ./gradlew assembleDebug --no-daemon
+            fi
           fi
 
       - name: Name the APK
@@ -107,4 +132,5 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: 11th SKC Physics - build ${{ github.run_number }}
+          body: ${{ github.event.head_commit.message }}
           files: 11th-SKC-Physics.apk
