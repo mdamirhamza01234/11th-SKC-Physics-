@@ -60,10 +60,13 @@ jobs:
         run: |
           D=android/app/src/main/java/com/skc/physics11
           mkdir -p "$D"
-          cp UpdateChecker.java "$D/"
+          cp UpdateChecker.java AppUpdaterPlugin.java "$D/"
           sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"/' android/app/build.gradle
           M=android/app/src/main/AndroidManifest.xml
-          grep -q POST_NOTIFICATIONS "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' "$M"
+          grep -q POST_NOTIFICATIONS "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application#' "$M"
+          FP=android/app/src/main/res/xml/file_paths.xml
+          if [ -f "$FP" ] && ! grep -q "cache-path" "$FP"; then sed -i 's#</paths>#    <cache-path name="skc_updates" path="." />\n</paths>#' "$FP"; fi
+          grep -n "fileprovider" "$M" | head -2; cat "$FP" 2>/dev/null | head -12
           mkdir -p android/app/src/main/res/values
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="update_build">%s</string>\n    <string name="update_repo">%s</string>\n</resources>\n' "${{ github.run_number }}" "${{ github.repository }}" > android/app/src/main/res/values/update_info.xml
           if ! grep -q "UpdateChecker.init" "$D/MainActivity.java"; then
@@ -104,6 +107,12 @@ jobs:
           print('icons written')
           PY
 
+      - name: Use fixed signing key
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android 2>&1 | tail -2
+
       - name: Build debug APK
         working-directory: android
         run: |
@@ -116,12 +125,17 @@ jobs:
             cp ../MainActivity.update-only.txt "$D/MainActivity.java"
             if ! ./gradlew assembleDebug --no-daemon; then
               echo "::warning::Update notifier ke saath bhi build fail hua - uske bina build kar raha hoon"
-              rm -f "$D/UpdateChecker.java"
+              rm -f "$D/UpdateChecker.java" "$D/AppUpdaterPlugin.java"
               sed -i '/androidx.work:work-runtime/d' app/build.gradle
               if [ -f ../MainActivity.orig ]; then cp ../MainActivity.orig "$D/MainActivity.java"; fi
               ./gradlew assembleDebug --no-daemon
             fi
           fi
+
+      - name: Show APK signature
+        run: |
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner 2>/dev/null | tail -1)
+          if [ -n "$AS" ]; then "$AS" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | head -3 || true; else echo "apksigner not found"; fi
 
       - name: Name the APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk 11th-SKC-Physics.apk

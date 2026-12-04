@@ -103,6 +103,11 @@
   .upd-actions button { height: 48px; border-radius: 14px; font-size: 15px; font-weight: 700; }
   .upd-go { background: linear-gradient(135deg, #2563eb, #0891b2); color: #fff; box-shadow: 0 8px 22px rgba(37,99,235,.35); }
   .upd-later { color: var(--muted); background: transparent; }
+  .upd-prog { margin-top: 16px; display: none; }
+  .upd-prog.on { display: block; }
+  .upd-prog .pb { height: 8px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .upd-prog .pb i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #22d3ee, #2563eb); transition: width .25s; }
+  .upd-prog .pt { margin-top: 8px; font-size: 12.5px; color: #c6d3ec; }
   .upd-hint { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
 
   /* ---------- class cards (swipe) ---------- */
@@ -2426,11 +2431,12 @@
     <span class="upd-v" id="updV"></span>
     <p id="updP">App ka naya version ready hai. Update karke naye chapters aur features paao.</p>
     <div class="upd-notes" id="updN" hidden></div>
+    <div class="upd-prog" id="updProg"><div class="pb"><i id="updBar"></i></div><div class="pt" id="updPt">Download shuru ho raha hai…</div></div>
     <div class="upd-actions">
       <button type="button" class="upd-go" id="updGo">Abhi Update Karo</button>
       <button type="button" class="upd-later" id="updLater">Baad mein</button>
     </div>
-    <div class="upd-hint">Download hone ke baad file kholkar Install dabao. Pehli baar "Install unknown apps" allow karna pad sakta hai.</div>
+    <div class="upd-hint">Download app ke andar hi hoga. Phir Android ka Install screen aayega, wahan Install / Update dabao.</div>
   </div>
 </div>
 <script>
@@ -2461,10 +2467,37 @@
     bg.classList.add('show');
   }
   function hide() { bg.classList.remove('show'); }
+  var UP = null;
+  try { if (window.Capacitor && window.Capacitor.isPluginAvailable && window.Capacitor.isPluginAvailable('AppUpdater')) UP = window.Capacitor.Plugins.AppUpdater; } catch (e) { UP = null; }
+  var downloading = false;
+  function setProg(on, pct, txt) {
+    $('updProg').classList.toggle('on', on);
+    if (pct != null) $('updBar').style.width = pct + '%';
+    if (txt) $('updPt').textContent = txt;
+  }
+  function browserFallback(u) { try { window.location.href = u; } catch (e) { window.open(u, '_blank'); } }
   $('updGo').addEventListener('click', function () {
-    if (!cur) return; var u = apkUrl(cur.rel); hide();
-    toast('Download shuru ho raha hai\u2026');
-    try { window.location.href = u; } catch (e) { window.open(u, '_blank'); }
+    if (!cur || downloading) return; var u = apkUrl(cur.rel);
+    if (!UP) { hide(); toast('Download shuru ho raha hai\u2026'); browserFallback(u); return; }
+    downloading = true; $('updGo').disabled = true; $('updLater').disabled = true;
+    $('updGo').textContent = 'Download ho raha hai\u2026';
+    setProg(true, 0, 'Download shuru ho raha hai\u2026');
+    var h = null;
+    function end() { downloading = false; $('updGo').disabled = false; $('updLater').disabled = false; $('updGo').textContent = 'Abhi Update Karo'; if (h && h.remove) h.remove(); }
+    try {
+      UP.addListener('progress', function (e) {
+        if (e.pct >= 0) setProg(true, e.pct, 'Download: ' + e.pct + '% (' + Math.round(e.done / 1048576) + ' / ' + Math.round(e.total / 1048576) + ' MB)');
+        else setProg(true, 50, 'Download: ' + Math.round(e.done / 1048576) + ' MB');
+      }).then(function (hh) { h = hh; });
+    } catch (e) {}
+    UP.install({ url: u }).then(function () {
+      setProg(true, 100, 'Ho gaya! Install screen mein Update dabao.'); end(); setTimeout(hide, 1500);
+    }).catch(function (err) {
+      var m = String(err && (err.message || err) || '');
+      end();
+      if (/needs_permission/.test(m)) { setProg(true, 0, 'Settings mein "Is source se install allow karo" ON karo, phir wapas aakar dobara dabao.'); return; }
+      setProg(true, 0, 'Download fail hua (' + m.slice(0, 40) + '). Dobara try karo.');
+    });
   });
   $('updLater').addEventListener('click', function () { if (cur) lss('skc_upd_skip', String(cur.b)); hide(); });
   bg.addEventListener('click', function (e) { if (e.target === bg) { if (cur) lss('skc_upd_skip', String(cur.b)); hide(); } });

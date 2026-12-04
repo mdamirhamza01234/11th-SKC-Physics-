@@ -119,14 +119,15 @@ public class UpdateChecker {
                 }
 
                 createChannel(c);
-                Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+                if (open == null) open = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 PendingIntent pi = PendingIntent.getActivity(c, latest, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 NotificationCompat.Builder nb = new NotificationCompat.Builder(c, CHANNEL)
                         .setSmallIcon(android.R.drawable.stat_sys_download_done)
                         .setContentTitle("Naya update aaya hai!")
-                        .setContentText("11th & 12th SKC Physics - build " + latest + " ready. Tap karke download karo.")
-                        .setStyle(new NotificationCompat.BigTextStyle().bigText("11th & 12th SKC Physics - build " + latest + " ready hai. Tap karke naya version download aur install karo."))
+                        .setContentText("11th & 12th SKC Physics - build " + latest + " ready. Tap karke app kholo aur update karo.")
+                        .setStyle(new NotificationCompat.BigTextStyle().bigText("11th & 12th SKC Physics - build " + latest + " ready hai. Tap karke app kholo aur update karo."))
                         .setPriority(NotificationCompat.PRIORITY_HIGH)
                         .setAutoCancel(true)
                         .setContentIntent(pi);
