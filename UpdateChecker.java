@@ -126,8 +126,8 @@ public class UpdateChecker {
                 NotificationCompat.Builder nb = new NotificationCompat.Builder(c, CHANNEL)
                         .setSmallIcon(android.R.drawable.stat_sys_download_done)
                         .setContentTitle("Naya update aaya hai!")
-                        .setContentText("11th & 12th SKC Physics - build " + latest + " ready. Tap karke app kholo aur update karo.")
-                        .setStyle(new NotificationCompat.BigTextStyle().bigText("11th & 12th SKC Physics - build " + latest + " ready hai. Tap karke app kholo aur update karo."))
+                        .setContentText("SKC Physics - build " + latest + " ready. Tap karke app kholo aur update karo.")
+                        .setStyle(new NotificationCompat.BigTextStyle().bigText("SKC Physics - build " + latest + " ready hai. Tap karke app kholo aur update karo."))
                         .setPriority(NotificationCompat.PRIORITY_HIGH)
                         .setAutoCancel(true)
                         .setContentIntent(pi);

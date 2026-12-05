@@ -111,7 +111,7 @@ jobs:
               r.save(f'{p}/ic_launcher_round.png')
               fg.resize((f, f), Image.LANCZOS).save(f'{p}/ic_launcher_foreground.png')
           os.makedirs(f'{res}/values', exist_ok=True)
-          open(f'{res}/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#1E1355</color>\n</resources>\n')
+          open(f'{res}/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n')
           print('icons written')
           PY
 
@@ -157,6 +157,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: 11th SKC Physics - build ${{ github.run_number }}
+          name: SKC Physics - build ${{ github.run_number }}
           body: ${{ github.event.head_commit.message }}
           files: 11th-SKC-Physics.apk
