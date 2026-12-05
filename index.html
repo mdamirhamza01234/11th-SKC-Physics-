@@ -494,7 +494,7 @@
 </head>
 <body>
 <div id="splash" aria-hidden="true">
-  <video src="intro.mp4" muted playsinline autoplay preload="auto"></video>
+  <video src="intro.mp4" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" muted playsinline webkit-playsinline autoplay preload="auto" disablepictureinpicture></video>
   <button class="skip" type="button">Skip &rsaquo;</button>
 </div>
 <script>
@@ -509,6 +509,8 @@
   v.addEventListener('ended', done);
   v.addEventListener('error', done);
   var pr = v.play(); if (pr && pr.catch) pr.catch(function () { setTimeout(done, 300); });
+  /* video 2.5s mein chalu nahi hua (autoplay blocked / codec) -> splash hata do, app na atke */
+  setTimeout(function () { if (sp && (v.paused || v.currentTime < 0.1)) done(); }, 2500);
   setTimeout(done, 11500);
 })();
 </script>
