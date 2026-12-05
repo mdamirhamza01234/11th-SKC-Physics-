@@ -28,19 +28,52 @@ import java.net.URL;
 public class GemmaPlugin extends Plugin {
 
     private LlmInference llm;
+    private String loadedId = "";
     private final Object lock = new Object();
 
+    private String safeId(String id) {
+        if (id == null) return "";
+        return id.replaceAll("[^A-Za-z0-9_-]", "");
+    }
+
+    private File mf(String id) {
+        id = safeId(id);
+        return new File(getContext().getFilesDir(), id.isEmpty() || id.equals("gemma") ? "gemma.task" : "m_" + id + ".task");
+    }
+
+    private File pf(String id) {
+        id = safeId(id);
+        return new File(getContext().getFilesDir(), id.isEmpty() || id.equals("gemma") ? "gemma.part" : "m_" + id + ".part");
+    }
+
     private File modelFile() {
-        return new File(getContext().getFilesDir(), "gemma.task");
+        return mf("");
+    }
+
+    @PluginMethod
+    public void ramInfo(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getContext().getSystemService(android.content.Context.ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            r.put("totalMb", (int) (mi.totalMem / (1024L * 1024L)));
+        } catch (Throwable t) {
+            r.put("totalMb", 0);
+        }
+        call.resolve(r);
     }
 
     @PluginMethod
     public void status(PluginCall call) {
         JSObject r = new JSObject();
-        r.put("hasModel", modelFile().exists() && modelFile().length() > 1000000L);
-        r.put("loaded", llm != null);
-        File pf = new File(getContext().getFilesDir(), "gemma.part");
-        r.put("partial", pf.exists() ? pf.length() : 0);
+        String id = call.getString("id", "");
+        File f = mf(id);
+        r.put("hasModel", f.exists() && f.length() > 1000000L);
+        r.put("loaded", llm != null && id.equals(loadedId));
+        r.put("loadedId", loadedId);
+        File pfl = pf(id);
+        r.put("partial", pfl.exists() ? pfl.length() : 0);
         call.resolve(r);
     }
 
@@ -132,9 +165,10 @@ public class GemmaPlugin extends Plugin {
     @PluginMethod
     public void deleteModel(PluginCall call) {
         synchronized (lock) {
-            llm = null;
-            modelFile().delete();
-            new File(getContext().getFilesDir(), "gemma.part").delete();
+            String id = call.getString("id", "");
+            if (id.equals(loadedId)) llm = null;
+            mf(id).delete();
+            pf(id).delete();
         }
         call.resolve();
     }
@@ -144,6 +178,7 @@ public class GemmaPlugin extends Plugin {
     public void download(final PluginCall call) {
         final String url0 = call.getString("url");
         final String token = call.getString("token", "");
+        final String mid = call.getString("id", "");
         if (url0 == null || !url0.startsWith("https://")) {
             call.reject("bad_url");
             return;
@@ -155,7 +190,7 @@ public class GemmaPlugin extends Plugin {
         dlRunning = true;
         dlCancel = false;
         new Thread(() -> {
-            File part = new File(getContext().getFilesDir(), "gemma.part");
+            File part = pf(mid);
             HttpURLConnection con = null;
             try {
                 long have = part.exists() ? part.length() : 0;
@@ -224,8 +259,8 @@ public class GemmaPlugin extends Plugin {
                 if ((total > 0 && size != total) || size < 1000000L) throw new Exception("incomplete");
                 dlProgress(size, size);
                 synchronized (lock) {
-                    llm = null;
-                    File dst = modelFile();
+                    if (mid.equals(loadedId)) llm = null;
+                    File dst = mf(mid);
                     if (dst.exists()) dst.delete();
                     if (!part.renameTo(dst)) throw new Exception("Model save nahi ho paya.");
                 }
@@ -242,11 +277,16 @@ public class GemmaPlugin extends Plugin {
 
     @PluginMethod
     public void load(PluginCall call) {
+        final String lid = safeId(call.getString("id", ""));
         new Thread(() -> {
             try {
                 synchronized (lock) {
+                    if (llm != null && !lid.equals(loadedId)) {
+                        try { llm.close(); } catch (Throwable ignored) { }
+                        llm = null;
+                    }
                     if (llm == null) {
-                        File f = modelFile();
+                        File f = mf(lid);
                         if (!f.exists()) {
                             call.reject("Model file abhi nahi hai. Choose file se model chuno.");
                             return;
@@ -256,6 +296,7 @@ public class GemmaPlugin extends Plugin {
                                 .setMaxTokens(2048)
                                 .build();
                         llm = LlmInference.createFromOptions(getContext(), opts);
+                        loadedId = lid;
                     }
                 }
                 call.resolve();

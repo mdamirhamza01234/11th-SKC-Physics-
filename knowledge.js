@@ -41,6 +41,26 @@ window.KB_OUTLINE = [
  { n: 17, title: "Wave", sub: "Wave Motion, Sound & Doppler Effect",
    topics: ["transverse and longitudinal waves","wave equation y = A sin(kx - wt)","speed of a wave on a string","sound waves and speed of sound","superposition and interference","beats","standing waves","vibrations of strings and organ pipes (open and closed)","resonance","Doppler effect","intensity and decibel"] },
  { n: 18, title: "SHM", sub: "Simple Harmonic Motion & Oscillations",
-   topics: ["definition of SHM and equation x = A sin(wt + phi)","velocity and acceleration in SHM","time period and frequency","energy in SHM","spring-mass system, springs in series and parallel","simple pendulum","physical pendulum and torsional pendulum","phase and phase difference","damped and forced oscillations, resonance","superposition of SHMs"] }
+   topics: ["definition of SHM and equation x = A sin(wt + phi)","velocity and acceleration in SHM","time period and frequency","energy in SHM","spring-mass system, springs in series and parallel","simple pendulum","physical pendulum and torsional pendulum","phase and phase difference","damped and forced oscillations, resonance","superposition of SHMs"] },
+ { n: 101, title: "Capacitors", sub: "Electrostatic Potential & Capacitance",
+   topics: ["electric potential and potential energy", "equipotential surfaces", "capacitance of parallel plate capacitor", "dielectrics and polarisation", "series and parallel combination of capacitors", "energy stored in a capacitor", "sharing of charge between capacitors", "charging and discharging of capacitor", "effect of dielectric with battery connected or disconnected"] },
+ { n: 102, title: "Current Electricity", sub: "Current, Resistance, Cells & Circuits",
+   topics: ["electric current and drift velocity", "Ohm's law and resistivity", "temperature dependence of resistance", "series and parallel resistances", "EMF and internal resistance of a cell", "Kirchhoff's laws", "Wheatstone bridge, meter bridge and potentiometer", "electric power and heating effect", "colour code of resistors"] },
+ { n: 103, title: "Magnetism", sub: "Moving Charges, Magnetism & Matter",
+   topics: ["Biot-Savart law", "magnetic field of straight wire, circular loop and solenoid", "Ampere's circuital law", "force on a moving charge and on a current-carrying wire", "motion of charge in magnetic field, cyclotron", "torque on a current loop, moving coil galvanometer", "magnetic dipole and bar magnet", "Earth's magnetism", "para, dia and ferromagnetic materials"] },
+ { n: 104, title: "Electromagnetic Induction", sub: "EMI & Inductance",
+   topics: ["Faraday's laws and Lenz's law", "motional EMF", "eddy currents", "self inductance and mutual inductance", "energy stored in an inductor", "LR circuit growth and decay", "AC generator"] },
+ { n: 105, title: "Alternating Current", sub: "AC Circuits",
+   topics: ["AC voltage, rms and peak values", "phasors", "AC through R, L and C", "reactance and impedance", "LCR series circuit and resonance", "power in AC circuit and power factor", "transformer", "LC oscillations"] },
+ { n: 106, title: "Electromagnetic Waves", sub: "EM Spectrum & Properties of EM Waves",
+   topics: ["displacement current", "Maxwell's equations (qualitative)", "nature and properties of EM waves", "E, B and direction of propagation", "speed of EM waves, c = 1/sqrt(mu0 eps0)", "energy and momentum of EM waves", "electromagnetic spectrum and uses"] },
+ { n: 107, title: "Ray Optics & Optical Instruments", sub: "Reflection, Refraction, Lenses & Instruments",
+   topics: ["reflection and spherical mirrors, mirror formula", "refraction, Snell's law, total internal reflection", "refraction at spherical surfaces", "thin lens formula, lens maker's formula, power", "combination of lenses", "prism and dispersion", "human eye and defects", "microscope and telescope"] },
+ { n: 108, title: "Wave Optics", sub: "Interference, Diffraction & Polarisation",
+   topics: ["Huygens principle", "interference and Young's double slit experiment", "fringe width, path difference, coherent sources", "single slit diffraction", "resolving power", "polarisation, Brewster's law, Malus law"] },
+ { n: 109, title: "Modern Physics", sub: "Photoelectric Effect, Atoms & Nuclei",
+   topics: ["photoelectric effect and Einstein equation", "de Broglie wavelength, dual nature", "Rutherford and Bohr model of atom", "hydrogen spectrum", "nuclear size, binding energy, mass defect", "radioactivity, decay law, half-life", "fission and fusion", "X-rays"] },
+ { n: 110, title: "Semiconductor Electronics", sub: "Diodes, Transistors & Logic Gates",
+   topics: ["energy bands, conductors, insulators, semiconductors", "intrinsic and extrinsic, p-type and n-type", "p-n junction and diode", "rectifier, Zener diode, LED, photodiode, solar cell", "transistor as amplifier and switch", "logic gates and truth tables"] }
 ];
 window.KB = [];
