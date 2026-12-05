@@ -404,6 +404,50 @@
   html.kb .nav { display: none; }
   html.kb #view-ai:not([hidden]) { bottom: 0; }
 
+  /* ---------- Ask AI: Google AI Edge Gallery style ---------- */
+  html.ai-on .appbar { display: none; }
+  html.ai-on .nav { background: rgba(18,18,18,.96); border-top-color: #2a2a2a; }
+  #view-ai:not([hidden]) { top: 0; max-width: none; padding: calc(var(--safe-t, 0px) + 8px) 14px 0; background: #121212; --g-accent: #e5645b; }
+  #view-ai .ai-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 4px; padding-bottom: 4px; }
+  #view-ai .ai-actions { justify-self: end; display: flex; gap: 0; }
+  .gbtn { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: transparent; border: 0; color: #e8e8e8; transition: background .15s; }
+  .gbtn:active { background: #2a2a2a; }
+  .gbtn svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .gtitle { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+  .gt { display: flex; align-items: center; gap: 8px; color: var(--g-accent); font-size: 21px; font-weight: 600; padding-top: 7px; }
+  .gt svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #aiStatus { display: inline-flex; align-items: center; gap: 8px; max-width: 74vw; min-height: 38px; padding: 6px 12px 6px 8px; border-radius: 999px; background: #262626; border: 0; color: #f1f1f1; font-size: 14.5px; font-weight: 500; line-height: 1.25; text-align: left; }
+  #aiStatus::after { content: ''; flex: none; margin-left: 2px; border: 5px solid transparent; border-top-color: #cfcfcf; border-bottom: 0; }
+  #aiStatus i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--g-accent); display: inline-block; margin: 0; box-shadow: none; }
+  #aiStatus.on i { background: #3ecf8e; }
+  #view-ai .ai-scope { margin: 8px 0 2px; justify-content: center; }
+  #view-ai .ai-scope span { display: none; }
+  #view-ai .ai-scope .select { width: auto; min-width: 210px; max-width: 100%; height: 36px; padding: 0 14px; border-radius: 999px; background: #1e1e1e; border: 1px solid #343434; color: #cfcfcf; font-size: 13.5px; text-align: center; text-align-last: center; }
+  #view-ai .select:focus { border-color: var(--g-accent); box-shadow: none; }
+  #view-ai .chat { padding: 8px 2px 10px; gap: 18px; }
+  #view-ai .msg { font-size: 16px; }
+  #view-ai .msg.user { background: #2c2c2e; color: #f5f5f5; border-radius: 22px 22px 8px 22px; }
+  #view-ai .msg.ai { background: none; border: 0; border-radius: 0; padding: 2px; max-width: 100%; color: #e6e6e6; }
+  #view-ai .msg.ai.err { background: rgba(229,100,91,.1); border: 1px solid rgba(229,100,91,.4); border-radius: 14px; padding: 10px 12px; }
+  #view-ai .msg code { background: #2a2a2a; }
+  #view-ai .meta span { background: #242424; border-color: #363636; color: #bdbdbd; }
+  #view-ai .meta .eng { color: #f0a8a2; }
+  .gempty { margin: auto; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 6px 8px; }
+  .gempty h2 { font-size: 46px; font-weight: 500; letter-spacing: -.5px; color: #ececec; margin: 0 0 12px; }
+  .gempty p { font-size: 17px; line-height: 1.5; color: #b9b9b9; max-width: 300px; margin: 0 0 22px; }
+  .gempty .suggest { justify-content: center; }
+  #view-ai .suggest button { background: #1e1e1e; border: 1px solid #353535; color: #d6d6d6; }
+  #view-ai .suggest button:active { border-color: var(--g-accent); }
+  #view-ai .composer { padding: 6px 0 10px; }
+  #view-ai .composer-in { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "ta ta ta" "att . send"; align-items: center; gap: 4px 8px; background: #1e1e1e; border: 1px solid #3a3a3a; border-radius: 28px; padding: 14px 12px 10px 18px; box-shadow: none; }
+  #view-ai .composer-in:focus-within { border-color: #5e5e5e; }
+  #view-ai .composer textarea { grid-area: ta; font-size: 17px; padding: 2px 4px 8px 0; color: #f0f0f0; }
+  #view-ai .composer textarea::placeholder { color: #8c8c8c; }
+  #view-ai .attach { grid-area: att; width: 44px; height: 44px; background: transparent; border: 1px solid #4a4a4a; color: #e6e6e6; }
+  #view-ai .send { grid-area: send; width: 48px; height: 48px; background: #5b2926; }
+  #view-ai .send svg { stroke: none; fill: #fff; width: 22px; height: 22px; }
+  #view-ai .aprev { background: #1e1e1e; border-color: #3a3a3a; }
+
   /* ---------- hamburger drawer + home cards ---------- */
   .brand { min-width: 0; } .brand h1, .brand p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 430px) { .appbar .badge { display: none; } }
@@ -835,13 +879,14 @@
   <!-- ===== Ask AI ===== -->
   <section class="view" id="view-ai" aria-label="Ask AI" hidden>
     <div class="ai-head">
-      <div class="ai-title">
-        <div class="ai-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg></div>
-        <div><b>Physics AI</b><small id="aiStatus"><i></i>Not set up</small></div>
+      <button class="gbtn" id="aiBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <div class="gtitle">
+        <div class="gt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a1 1 0 011 1v8a1 1 0 01-1 1H9l-4 3.5V14H4a1 1 0 01-1-1V5a1 1 0 011-1z"/><path d="M20 8.5V19l-3.2-2.6H10"/></svg><span>AI Chat</span></div>
+        <button class="gpill" id="aiStatus" type="button" aria-label="Model aur settings"><i></i>Not set up</button>
       </div>
       <div class="ai-actions">
-        <button class="icon-btn" id="aiClear" type="button" aria-label="Clear chat"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg></button>
-        <button class="icon-btn" id="aiSettings" type="button" aria-label="AI settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3h0a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5h0a1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8v0a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+        <button class="gbtn" id="aiSettings" type="button" aria-label="AI settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
+        <button class="gbtn" id="aiClear" type="button" aria-label="Nayi chat"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5M12 7.5V12l3 2"/></svg></button>
       </div>
     </div>
     <div class="ai-scope"><span>Chapter</span>
@@ -853,8 +898,8 @@
       <div class="composer-in">
         <button class="attach" id="aiAttach" type="button" aria-label="Photo jodo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <input type="file" id="aiFile" accept="image/*" hidden>
-        <textarea id="aiInput" rows="1" placeholder="Apna sawal likho…" aria-label="Your question"></textarea>
-        <button class="send" id="aiSend" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <textarea id="aiInput" rows="1" placeholder="Type prompt…" aria-label="Your question"></textarea>
+        <button class="send" id="aiSend" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3.4 20.4l17.4-8.4L3.4 3.6 3.3 10l12.5 2-12.5 2z"/></svg></button>
       </div>
     </form>
   </section>
@@ -1432,13 +1477,14 @@
     el.appendChild(m);
   }
   function welcome() {
-    var el = addMsg('ai', 'Namaste! Main tumhara **Physics AI** hun. Kisi bhi chapter, topic, concept ya question ke bare mein pucho — main step by step samjhaunga.');
-    var wrap = document.createElement('div'); wrap.className = 'suggest'; wrap.id = 'suggest';
+    var w = document.createElement('div'); w.className = 'gempty'; w.id = 'suggest';
+    w.innerHTML = '<h2>AI Chat</h2><p>SKC Physics ke kisi bhi chapter, topic ya question ke baare mein pucho. Main step by step samjhaunga.</p>';
+    var wrap = document.createElement('div'); wrap.className = 'suggest';
     ['Kinematics ke important formulas', 'Newton ke teeno laws samjhao', 'SHM ka time period kaise nikalte hain?', 'Dimensional analysis ke uses'].forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = t;
       b.addEventListener('click', function () { input.value = t; ask(); }); wrap.appendChild(b);
     });
-    chatEl.appendChild(wrap);
+    w.appendChild(wrap); chatEl.appendChild(w);
   }
   function renderAll() {
     chatEl.innerHTML = '';
@@ -2598,6 +2644,13 @@
   function auto() { var now = Date.now(); if (now - last < 30 * 60 * 1000) return; last = now; check(false); }
   window.addEventListener('load', function () { setTimeout(auto, 2500); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) auto(); });
+})();
+</script>
+<script>
+(function () {
+  var d = document, b = d.getElementById('aiBack'), pill = d.getElementById('aiStatus'), st = d.getElementById('aiSettings');
+  if (b) b.addEventListener('click', function () { var t = d.querySelector('.tab[data-view="chapters"]'); if (t) t.click(); });
+  if (pill && st) pill.addEventListener('click', function () { st.click(); });
 })();
 </script>
 </body>
