@@ -565,6 +565,38 @@
   .mrow p { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.45; }
   .mrow .btn-row { margin-top: 10px; }
   .adv { margin-top: 12px; }
+  /* ---- v56: Ask AI uses the app's own blue/cyan theme + one-row selectors ---- */
+  #view-ai:not([hidden]) { background: radial-gradient(900px 480px at 50% -8%, #17306b 0%, transparent 62%), var(--bg); --g-accent: var(--cyan); }
+  #view-ai .gbtn { color: var(--text); } #view-ai .gbtn:active { background: var(--surface2); }
+  #view-ai .gt { color: var(--cyan); }
+  #view-ai .gt span { background: linear-gradient(135deg, #60a5fa, #22d3ee); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #view-ai .ai-scope { display: flex; gap: 8px; align-items: center; justify-content: stretch; margin: 6px 0 4px; }
+  #view-ai .ai-scope > #aiStatus, #view-ai .ai-scope > .chapbtn { flex: 1 1 0; min-width: 0; max-width: none; width: auto; height: 40px; min-height: 40px; padding: 0 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+  #view-ai .ai-scope > .chapbtn { justify-content: space-between; }
+  #view-ai .ai-scope > #aiStatus > span, #view-ai .ai-scope > .chapbtn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; text-align: left; flex: 1; }
+  #view-ai .ai-scope > #aiStatus > span { display: block; }
+  #aiStatus::after { margin-left: auto; border-top-color: var(--muted); }
+  #view-ai .ai-scope svg { color: var(--muted); }
+  #aiStatus i { width: 12px; height: 12px; background: #f59e0b; }
+  #aiStatus.on i { background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.2); }
+  #view-ai .ai-scope > #aiStatus, #view-ai .ai-scope > .chapbtn, #view-ai .ai-scope > #aiStatus > span, #view-ai .ai-scope > .chapbtn > span { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+  #view-ai .ai-scope > #aiStatus:active, #view-ai .ai-scope > .chapbtn:active { border-color: var(--blue); }
+  #view-ai .msg.user { background: linear-gradient(135deg, #2563eb, #0e7490); color: #fff; }
+  #view-ai .msg.ai { color: var(--text); }
+  #view-ai .msg code { background: var(--surface2); }
+  #view-ai .meta span { background: var(--surface); border-color: var(--line); color: var(--muted); }
+  #view-ai .meta .eng { color: var(--cyan); }
+  .gempty h2 { background: linear-gradient(135deg, #93c5fd, #22d3ee); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .gempty p { color: var(--muted); }
+  #view-ai .suggest button { background: var(--surface); border-color: var(--line); color: var(--text); }
+  #view-ai .suggest button:active { border-color: var(--blue); }
+  #view-ai .composer-in { background: var(--surface); border-color: var(--line); }
+  #view-ai .composer-in:focus-within { border-color: var(--blue); }
+  #view-ai .composer textarea { color: var(--text); } #view-ai .composer textarea::placeholder { color: var(--muted); }
+  #view-ai .attach { border-color: var(--line); color: var(--text); }
+  #view-ai .send { background: linear-gradient(135deg, var(--blue), var(--cyan)); }
+  #view-ai .aprev { background: var(--surface); border-color: var(--line); }
+  #view-ai .select:focus { border-color: var(--blue); }
 </style>
 </head>
 <body>
@@ -913,14 +945,13 @@
       <button class="gbtn" id="aiBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
       <div class="gtitle">
         <div class="gt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a1 1 0 011 1v8a1 1 0 01-1 1H9l-4 3.5V14H4a1 1 0 01-1-1V5a1 1 0 011-1z"/><path d="M20 8.5V19l-3.2-2.6H10"/></svg><span>SKC Assistant</span></div>
-        <button class="gpill" id="aiStatus" type="button" aria-label="Model aur settings"><i></i>Not set up</button>
       </div>
       <div class="ai-actions">
         <button class="gbtn" id="aiSettings" type="button" aria-label="AI settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
         <button class="gbtn" id="aiClear" type="button" aria-label="Nayi chat"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5M12 7.5V12l3 2"/></svg></button>
       </div>
     </div>
-    <div class="ai-scope"><span>Chapter</span>
+    <div class="ai-scope"><span>Chapter</span><button class="gpill" id="aiStatus" type="button" aria-label="Online ya offline model chuno"><i></i><span>Not set up</span></button>
       <button class="chapbtn" id="aiChapBtn" type="button" aria-label="Chapter chuno"><span class="keep" id="aiChapTxt">All 28 chapters</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><select id="aiChapter" hidden aria-hidden="true"></select>
     </div>
     <div class="chat" id="chat" aria-live="polite"></div>
@@ -1536,7 +1567,7 @@
     else if (S.key && online) { txt = 'Gemini · online'; on = true; }
     else if (llm) { txt = 'Offline AI · ready'; on = true; }
     else { txt = S.key ? 'Offline · download AI in settings' : 'Not set up · open settings'; }
-    statusEl.innerHTML = '<i></i>'; statusEl.appendChild(document.createTextNode(txt));
+    statusEl.innerHTML = '<i></i><span></span>'; statusEl.lastChild.textContent = txt;
     statusEl.className = on ? 'on' : '';
   }
   window.addEventListener('online', updateStatus); window.addEventListener('offline', updateStatus);

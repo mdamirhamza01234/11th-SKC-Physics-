@@ -36,6 +36,14 @@
   }
 
   /* ---- search ---- */
+  #cardSheet{position:fixed; inset:0; z-index:40; max-height:none; height:100%; border:0; border-radius:0; background:var(--bg); display:flex; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); overflow:hidden;}
+  #cardSheet[hidden]{display:none;}
+  .fcHead{display:flex; align-items:center; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--line); margin:0 -14px 10px; padding-left:8px; padding-right:14px;}
+  .fcHead h3{margin:0; font-size:18px;}
+  #cardBody{flex:1; min-height:0; display:flex; flex-direction:column;}
+  .fcScroll{flex:1; min-height:0; overflow-y:auto;}
+  .fcScroll .fcImg img{max-height:none;}
+  .fcFoot{flex:none;}
   .fcsave{flex:none; width:40px; height:40px; border:none; border-radius:12px; background:rgba(169,184,255,.18); color:#C9D3FF; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-right:6px;}
   .fcsave svg{width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
   .fcsave:active{transform:scale(.92);}
@@ -389,7 +397,7 @@
 </div>
 
 <div class="sheet tall" id="cardSheet" hidden>
-  <h3>Flashcards <span style="font-weight:600;color:var(--soft);font-size:13px">(aapke save kiye hue)</span></h3>
+  <div class="fcHead"><button class="ib" id="fcBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h3>Flashcards <span style="font-weight:600;color:var(--soft);font-size:13px">(aapke save kiye hue)</span></h3></div>
   <div id="cardBody"></div>
 </div>
 
@@ -1668,10 +1676,10 @@ function renderCard(){
   if(!deck.length){ box.innerHTML = '<div class="empty">Abhi koi flashcard nahi.<br>Pencil dabao, highlighter se text par line khicho, phir upar Save ke bagal wala flashcard icon dabao.</div>'; return; }
   if(di >= deck.length) di = deck.length - 1; if(di < 0) di = 0;
   var c = deck[di];
-  box.innerHTML = '<div class="fcMeta"><span>Card ' + (di + 1) + ' / ' + deck.length + '</span><span id="fcPg" style="cursor:pointer;text-decoration:underline">Page ' + c.n + '</span></div>' +
-    '<div class="fc"><div class="fcImg"><img src="' + c.img + '" alt=""></div></div>' +
+  box.innerHTML = '<div class="fcScroll"><div class="fcMeta"><span>Card ' + (di + 1) + ' / ' + deck.length + '</span><span id="fcPg" style="cursor:pointer;text-decoration:underline">Page ' + c.n + '</span></div>' +
+    '<div class="fc"><div class="fcImg"><img src="' + c.img + '" alt=""></div></div></div><div class="fcFoot">' +
     '<div class="fcNav"><button id="fcPrev" aria-label="Pichla"' + (di ? '' : ' disabled') + '>&#8249;</button><span class="mid"><a id="fcDel" style="text-decoration:underline;cursor:pointer">Delete</a></span><button id="fcNext" aria-label="Agla"' + (di < deck.length - 1 ? '' : ' disabled') + '>&#8250;</button></div>' +
-    '<div class="fcAct"><button id="fcAsk"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Ask AI</button><button class="go" id="fcOpen"><svg viewBox="0 0 24 24"><path d="M4 5h6a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z"/></svg>Open book</button></div>';
+    '<div class="fcAct"><button id="fcAsk"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Ask AI</button><button class="go" id="fcOpen"><svg viewBox="0 0 24 24"><path d="M4 5h6a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z"/></svg>Open book</button></div></div>';
   $('fcPrev').onclick = function(){ di--; renderCard(); };
   $('fcNext').onclick = function(){ di++; renderCard(); };
   $('fcPg').onclick = $('fcOpen').onclick = function(){ closeLayer('cards'); setTimeout(function(){ goPage(c.n); }, 80); };
@@ -1682,6 +1690,7 @@ function renderCard(){
   };
 }
 $('mCards').onclick = menuThen(openCards);
+$('fcBack').onclick = function(){ closeLayer('cards'); };
 
 /* ---- read aloud ---- */
 var tts = { on: false, paused: false, n: 1, chunks: [], i: 0, tok: 0 };
