@@ -24,11 +24,19 @@ jobs:
           java-version: 21
 
       - name: Arrange web files into www/
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           mkdir -p www/pdfs www/libs/wasm
           cp index.html pdf-viewer.html knowledge.js figures.js intro.mp4 www/
           sed -i "s/var APP_BUILD = 0;/var APP_BUILD = ${{ github.run_number }};/" www/index.html
           grep -c "var APP_BUILD = ${{ github.run_number }};" www/index.html
+          if [ -n "$HF_TOKEN" ]; then
+            sed -i "s|var HF_BUILTIN = '';|var HF_BUILTIN = '$HF_TOKEN';|" www/index.html
+            grep -c "var HF_BUILTIN = 'hf_" www/index.html
+          else
+            echo "HF_TOKEN secret nahi mila - app me token manually daalna padega"
+          fi
           python3 arrange.py
           cp genai_bundle.mjs www/libs/ 2>/dev/null || true
           cp genai_wasm* www/libs/wasm/ 2>/dev/null || true

@@ -2220,6 +2220,7 @@
 
   /* ---- in-app model download (like Google AI Edge Gallery) ---- */
   var HF_URL = 'https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.task';
+  var HF_BUILTIN = ''; /* build workflow GitHub Secret HF_TOKEN se yahan bharta hai */
   function lsg2(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lss2(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   var dlBusy = false;
@@ -2228,15 +2229,15 @@
   function refreshModelUi() {
     return G.status().then(function (st) {
       var has = !!(st && st.hasModel);
-      $('delGemma').hidden = !has; $('dlGemma').hidden = has || dlBusy; $('gtok').hidden = has;
+      $('delGemma').hidden = !has; $('dlGemma').hidden = has || dlBusy; $('gtok').hidden = has || !!HF_BUILTIN;
       $('dlGemma').textContent = st && st.partial > 0 ? '\u2B07 Download jaari rakho (' + mb(st.partial) + ' MB ho chuka)' : '\u2B07 Download Gemma 3 1B (529 MB)';
       return has;
     });
   }
   async function startDownload() {
     if (dlBusy) return;
-    var custom = $('gemmaUrl').value.trim(), tok = $('hfToken').value.trim();
-    lss2('skc_hf_tok', tok); lss2('skc_gemma_url', custom);
+    var custom = $('gemmaUrl').value.trim(), tok = $('hfToken').value.trim() || HF_BUILTIN;
+    lss2('skc_hf_tok', $('hfToken').value.trim()); lss2('skc_gemma_url', custom);
     var url = custom || HF_URL;
     if (!custom && !tok) { $('gtok').open = true; gSay('Pehle Hugging Face token daalo (neeche dropdown mein steps likhe hain) ya apna direct link do.', 'bad'); return; }
     dlBusy = true; $('dlGemma').hidden = true; $('dlCancel').hidden = false; $('loadGemma').disabled = $('pickGemma').disabled = true;
