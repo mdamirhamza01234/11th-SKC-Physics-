@@ -108,9 +108,7 @@
   .gdl-bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #22d3ee, #2563eb); transition: width .25s; }
   .gdl-txt { margin-top: 6px; font-size: 12px; color: #c6d3ec; }
   .btn2.prim { background: linear-gradient(135deg, #2563eb, #0891b2); color: #fff; border-color: transparent; }
-  .gtok { margin: 8px 0 4px; font-size: 12.5px; }
-  .gtok summary { cursor: pointer; color: #fbbf24; font-weight: 700; padding: 4px 0; }
-  .gtok .field { width: 100%; margin-top: 6px; }
+  .keylink { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 700; color: #22d3ee; text-decoration: none; }
   .upd-prog { margin-top: 16px; display: none; }
   .upd-prog.on { display: block; }
   .upd-prog .pb { height: 8px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
@@ -929,7 +927,8 @@
       <select class="select" id="setMode"><option value="auto">Auto (online &rarr; Gemini, offline &rarr; Gemma)</option><option value="gemini">Only Gemini (online)</option><option value="device">Only on-device Gemma</option></select></div>
     <div class="row"><label for="setKey">Gemini API key</label>
       <div class="pw"><input class="field" id="setKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…">
-      <button class="btn2" id="showKey" type="button">Show</button></div></div>
+      <button class="btn2" id="showKey" type="button">Show</button></div>
+      <a class="keylink" id="aiStudioLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">&#128273; Free Gemini API key yahan se lo (Google AI Studio) &rarr;</a></div>
     <div class="box">
       <h4>On-device Gemma 3 1B (offline)</h4>
       <p class="hint" id="gemmaHint" style="margin:0">Model file (.task, ~528 MB) <b>models/gemma3-1b-it-int4.task</b> mein rakho, ya neeche se file chuno. Phone browser ko WebGPU support chahiye.</p>
@@ -941,13 +940,6 @@
         <button class="btn2 prim" id="dlGemma" type="button" hidden>&#11015; Download Gemma 3 1B (529 MB)</button>
         <button class="btn2" id="dlCancel" type="button" hidden>Pause / Cancel</button>
       </div>
-      <details class="gtok" id="gtok" hidden>
-        <summary>Download ke liye Hugging Face token (zaroori)</summary>
-        <p class="hint">Gemma Google ka gated model hai. Ek baar: 1) huggingface.co par login 2) <b>litert-community/Gemma3-1B-IT</b> page par <b>Acknowledge license</b> dabao 3) Settings &rarr; Access Tokens &rarr; <b>Read</b> token banao 4) yahan paste karo.</p>
-        <input class="field" id="hfToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_&hellip;">
-        <p class="hint" style="margin-top:8px">Ya apna direct link (jaise GitHub release ka .task link) daalo, tab token nahi chahiye:</p>
-        <input class="field" id="gemmaUrl" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://&hellip;/gemma3-1b-it-int4.task">
-      </details>
       <div class="btn-row">
         <button class="btn2" id="loadGemma" type="button">Load from models/ folder</button>
         <button class="btn2" id="pickGemma" type="button">Choose file&hellip;</button>
@@ -2229,17 +2221,15 @@
   function refreshModelUi() {
     return G.status().then(function (st) {
       var has = !!(st && st.hasModel);
-      $('delGemma').hidden = !has; $('dlGemma').hidden = has || dlBusy; $('gtok').hidden = has || !!HF_BUILTIN;
+      $('delGemma').hidden = !has; $('dlGemma').hidden = has || dlBusy;
       $('dlGemma').textContent = st && st.partial > 0 ? '\u2B07 Download jaari rakho (' + mb(st.partial) + ' MB ho chuka)' : '\u2B07 Download Gemma 3 1B (529 MB)';
       return has;
     });
   }
   async function startDownload() {
     if (dlBusy) return;
-    var custom = $('gemmaUrl').value.trim(), tok = $('hfToken').value.trim() || HF_BUILTIN;
-    lss2('skc_hf_tok', $('hfToken').value.trim()); lss2('skc_gemma_url', custom);
-    var url = custom || HF_URL;
-    if (!custom && !tok) { $('gtok').open = true; gSay('Pehle Hugging Face token daalo (neeche dropdown mein steps likhe hain) ya apna direct link do.', 'bad'); return; }
+    var custom = '', tok = HF_BUILTIN, url = HF_URL;
+    if (!tok) { gSay('Is build mein Hugging Face token nahi hai. GitHub mein HF_TOKEN secret daalkar app dobara build karo, ya "Ya file chuno" se model file chuno.', 'bad'); return; }
     dlBusy = true; $('dlGemma').hidden = true; $('dlCancel').hidden = false; $('loadGemma').disabled = $('pickGemma').disabled = true;
     var t0 = Date.now(), b0 = null, h = null;
     showDl(true, 0, 'Download shuru ho raha hai\u2026'); gSay('Gemma download ho raha hai. Wi-Fi par rakho aur app khuli rakho.');
@@ -2256,7 +2246,7 @@
     } catch (e) {
       var m = String(e && (e.message || e) || '');
       if (/cancel/i.test(m)) gSay('Download ruk gaya. "Download jaari rakho" se wahin se aage badhega.');
-      else if (/auth_401|auth_403/.test(m)) { $('gtok').open = true; gSay('Token galat hai ya Gemma license accept nahi hua. huggingface.co par litert-community/Gemma3-1B-IT page par "Acknowledge license" dabao, phir sahi Read token daalo.', 'bad'); }
+      else if (/auth_401|auth_403/.test(m)) { gSay('Token galat hai ya Gemma license accept nahi hua. huggingface.co par litert-community/Gemma3-1B-IT page par "Acknowledge license" dabao, aur GitHub ka HF_TOKEN secret sahi Read token se badlo.', 'bad'); }
       else if (/space/i.test(m)) gSay('Phone mein jagah kam hai (~600 MB chahiye).', 'bad');
       else gSay('Download fail: ' + m.slice(0, 80) + '. Dobara dabao, wahin se aage badhega.', 'bad');
     } finally {
@@ -2268,7 +2258,6 @@
 
   if (G) {
     $('loadGemma').textContent = 'Load saved model';
-    $('hfToken').value = lsg2('skc_hf_tok'); $('gemmaUrl').value = lsg2('skc_gemma_url');
     $('gemmaHint').innerHTML = 'Offline AI ke liye <b>Gemma 3 1B</b> (529 MB) ek baar download karo. Phir internet ke bina chalega. Download pause/resume ho sakta hai.';
     $('pickGemma').textContent = 'Ya file chuno\u2026';
     $('dlGemma').addEventListener('click', startDownload);
