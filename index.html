@@ -423,7 +423,7 @@
   #aiStatus i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--g-accent); display: inline-block; margin: 0; box-shadow: none; }
   #aiStatus.on i { background: #3ecf8e; }
   #view-ai .ai-scope { margin: 8px 0 2px; justify-content: center; }
-  #view-ai .ai-scope span { display: none; }
+  #view-ai .ai-scope > span:not(.keep) { display: none; }
   #view-ai .ai-scope .select { width: auto; min-width: 210px; max-width: 100%; height: 36px; padding: 0 14px; border-radius: 999px; background: #1e1e1e; border: 1px solid #343434; color: #cfcfcf; font-size: 13.5px; text-align: center; text-align-last: center; }
   #view-ai .select:focus { border-color: var(--g-accent); box-shadow: none; }
   #view-ai .chat { padding: 8px 2px 10px; gap: 18px; }
@@ -921,7 +921,7 @@
       </div>
     </div>
     <div class="ai-scope"><span>Chapter</span>
-      <button class="chapbtn" id="aiChapBtn" type="button" aria-label="Chapter chuno"><span id="aiChapTxt">All 28 chapters</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><select id="aiChapter" hidden aria-hidden="true"></select>
+      <button class="chapbtn" id="aiChapBtn" type="button" aria-label="Chapter chuno"><span class="keep" id="aiChapTxt">All 28 chapters</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><select id="aiChapter" hidden aria-hidden="true"></select>
     </div>
     <div class="chat" id="chat" aria-live="polite"></div>
     <form class="composer" id="composer" autocomplete="off">
@@ -2427,7 +2427,7 @@
     var o = document.createElement('option'); o.value = ''; o.textContent = 'All ' + OUTLINE.length + ' chapters'; chSel.appendChild(o);
     OUTLINE.forEach(function (c) { var op = document.createElement('option'); op.value = c.n; op.textContent = chLab(c.n) + ' \u00b7 ' + c.title; chSel.appendChild(op); });
   })();
-  function chapSync() { var op = chSel.options[chSel.selectedIndex]; $('aiChapTxt').textContent = op ? op.textContent : ''; }
+  function chapSync() { var n = +chSel.value || 0, c = OUTLINE.filter(function (x) { return x.n === n; })[0]; $('aiChapTxt').textContent = c ? chLab(c.n) + ' \u00b7 ' + c.title : 'All ' + OUTLINE.length + ' chapters'; }
   $('aiChapBtn').addEventListener('click', function () {
     var items = [{ v: '', label: 'All ' + OUTLINE.length + ' chapters', sub: 'Poori book mein se jawab' }];
     OUTLINE.forEach(function (c) { items.push({ v: c.n, label: chLab(c.n) + ' \u00b7 ' + c.title, group: c.n > 100 ? 'Class 12th \u00b7 ' + OUTLINE.filter(function (x) { return x.n > 100; }).length + ' chapters' : 'Class 11th \u00b7 ' + OUTLINE.filter(function (x) { return x.n < 100; }).length + ' chapters' }); });
@@ -2435,9 +2435,30 @@
   });
   chapSync();
 
+  /* status pill: online / offline model switcher */
+  statusEl.addEventListener('click', function () {
+    var items = [{ v: 'auto', label: 'Auto', sub: 'Online ho to Gemini, warna offline model', group: 'Mode' },
+      { v: 'gemini', label: 'Online \u00b7 Gemini', sub: S.key ? 'Internet se, tez aur sahi' : 'Pehle Gemini key daalo (Settings)', group: 'Online' }];
+    MODELS.forEach(function (m) { var has = mState[m.id] && mState[m.id].hasModel; items.push({ v: 'off:' + m.id, label: m.name + ' \u00b7 ' + m.ram + ' GB RAM', sub: has ? 'Downloaded \u00b7 ' + m.size : 'Download nahi hua \u00b7 ' + m.size + ' (Settings mein download)', group: 'Offline model' }); });
+    items.push({ v: 'settings', label: 'AI Settings kholo', sub: 'Key aur model download', group: 'Aur' });
+    pickOne({ title: 'AI model chuno', items: items, cur: S.mode === 'device' ? 'off:' + activeId() : S.mode, onPick: function (v) {
+      if (v === 'settings') { openSheet(); return; }
+      if (v.indexOf('off:') === 0) {
+        var id = v.slice(4), m = modelOf(id);
+        if (!G) { toast('Offline model sirf Android app mein chalta hai'); return; }
+        if (!(mState[id] && mState[id].hasModel)) { toast(m.name + ' pehle download karo'); openSheet(); return; }
+        lss2('skc_off_model', id); S.mode = 'device'; save('skc_ai_settings', S); updateStatus();
+        gSay(m.name + ' load ho raha hai\u2026'); toast(m.name + ' load ho raha hai\u2026');
+        nativeLoad(false, id).then(function () { toast(m.name + ' ready'); }).catch(function (e) { toast(e && e.message ? e.message : 'Load nahi hua'); });
+        return;
+      }
+      S.mode = v; save('skc_ai_settings', S); updateStatus(); toast(v === 'gemini' ? 'Online Gemini' : 'Auto mode');
+    } });
+  });
+
   /* mode list */
   var modeSel = $('setMode');
-  function modeSync() { var op = modeSel.options[modeSel.selectedIndex]; $('setModeTxt').textContent = op ? op.textContent : ''; }
+  function modeSync() { $('setModeTxt').textContent = { auto: 'Auto (online \u2192 Gemini, offline \u2192 phone AI)', gemini: 'Only Gemini (online)', device: 'Only offline (phone AI)' }[modeSel.value] || 'Auto'; }
   $('setModeBtn').addEventListener('click', function () {
     pickOne({ title: 'Mode', cur: modeSel.value, onPick: function (v) { modeSel.value = v; modeSync(); },
       items: [{ v: 'auto', label: 'Auto', sub: 'Online ho to Gemini, warna offline phone AI' }, { v: 'gemini', label: 'Only Gemini (online)', sub: 'Hamesha internet se' }, { v: 'device', label: 'Only offline (phone AI)', sub: 'Internet ke bina, sirf download kiya model' }] });
@@ -2501,8 +2522,7 @@
   function fcData() {
     var out = [], total = 0;
     CH.forEach(function (c) {
-      var a = lsj('vpair_ann_' + encodeURIComponent(c.file), null), cnt = 0;
-      if (a && a.pages) Object.keys(a.pages).forEach(function (k) { (a.pages[k] || []).forEach(function (s) { if (s.k === 'h') cnt++; }); });
+      var cnt = lsj('skc_cards', []).filter(function (x) { return x && x.f === c.file; }).length;
       if (cnt) { out.push({ c: c, cnt: cnt }); total += cnt; }
     });
     return { items: out, total: total };
@@ -2601,8 +2621,8 @@
   }
   function showFc() {
     var d = fcData(); current = [];
-    if (!d.total) { lib('Flashcards', '<div class="lib-empty">Abhi koi highlight nahi.<br>PDF mein pencil dabakar highlighter se text par line khicho, phir flashcards ban jayenge.</div>'); return; }
-    lib('Flashcards', d.items.map(function (it) { current.push(function () { openCh(it.c, '&cards=1'); }); return rowHtml(current.length - 1, label(it.c), it.cnt + ' highlight' + (it.cnt > 1 ? 's' : ''), 'Practice'); }).join('')); wire();
+    if (!d.total) { lib('Flashcards', '<div class="lib-empty">Abhi koi flashcard nahi.<br>PDF mein pencil dabao, highlighter se line khicho, phir Save ke bagal wala flashcard icon dabao.</div>'); return; }
+    lib('Flashcards', d.items.map(function (it) { current.push(function () { openCh(it.c, '&cards=1'); }); return rowHtml(current.length - 1, label(it.c), it.cnt + ' flashcard' + (it.cnt > 1 ? 's' : ''), 'Practice'); }).join('')); wire();
   }
 
   /* ---- drawer ---- */
@@ -2783,7 +2803,6 @@
 (function () {
   var d = document, b = d.getElementById('aiBack'), pill = d.getElementById('aiStatus'), st = d.getElementById('aiSettings');
   if (b) b.addEventListener('click', function () { var t = d.querySelector('.tab[data-view="chapters"]'); if (t) t.click(); });
-  if (pill && st) pill.addEventListener('click', function () { st.click(); });
 })();
 </script>
 </body>
