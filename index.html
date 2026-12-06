@@ -2318,7 +2318,7 @@
     return res.sort(function (a, b) { return b.pi === a.pi ? a.n - b.n : a.pi - b.pi; });
   }
   async function pqShow(hits, off) {
-    var data = await pqLoad(), sl = hits.slice(off, off + 5);
+    var data = await pqLoad(), sl = hits.slice(off);
     sl.forEach(function (h) {
       var d = data[h.pi + ':' + h.n]; if (!d) return;
       var cn = PQ.papers[h.pi].q[h.n].map(function (c) { return PQ.chapters[c][0]; }).join(', ');
