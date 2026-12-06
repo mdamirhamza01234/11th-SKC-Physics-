@@ -597,6 +597,14 @@
   #view-ai .send { background: linear-gradient(135deg, var(--blue), var(--cyan)); }
   #view-ai .aprev { background: var(--surface); border-color: var(--line); }
   #view-ai .select:focus { border-color: var(--blue); }
+  /* ---- NEET PYQ answers inside SKC Assistant ---- */
+  #view-ai .qimg { display: block; width: 100%; margin-top: 8px; border-radius: 12px; background: #fff; }
+  #view-ai .pyqh { font-size: 13px; color: var(--muted); }
+  #view-ai .pyqh b { color: var(--text); }
+  #view-ai .pyqb { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #view-ai .pyqb button { padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; }
+  #view-ai .pyqb button:active { border-color: var(--blue); }
+  #view-ai .pyqa { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.4); font-size: 14.5px; }
 </style>
 </head>
 <body>
@@ -1093,6 +1101,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="knowledge.js"></script>
+<script src="pyq-index.js"></script>
 <script src="figures.js"></script>
 <script>
   /* PDF files: put each chapter PDF inside a "pdfs" folder next to this file with exactly these names. */
@@ -2265,6 +2274,97 @@
       try { console.error(e); } catch (x) {}
     }
   }
+  /* ===== NEET PYQ (physics): chapter / year se purane sawal, offline ===== */
+  var PQ = window.PYQ_IDX || null, PQIMG = null, PQLOAD = null;
+  var PQ_OF = { 3: ['units'], 4: ['units'], 5: ['kinematics'], 6: ['laws_motion'], 7: ['laws_motion'], 8: ['wpe'], 10: ['rotation'], 11: ['gravitation'], 12: ['solids_fluids'], 13: ['solids_fluids'], 15: ['ktg', 'thermo'], 14: ['ktg'], 16: ['thermal'], 17: ['waves'], 18: ['shm'],
+    101: ['capacitors', 'electrostatics'], 102: ['current'], 103: ['moving_charges'], 104: ['emi'], 105: ['ac'], 106: ['emw'], 107: ['ray_optics'], 108: ['wave_optics'], 109: ['dual', 'atoms', 'nuclei'], 110: ['semiconductor'] };
+  var PQ_STOP = new Set('the and for with this that kya hai hain mein se ka ki ke ko ne par aur jo konsa konse kaun kaise sawal sawaal question questions paper neet pyq batao bata dikhao dikha bhejo bhej aaya aaye aayi wala wale wali which what from are was chapter topic liye list sabhi saare sare all show give physics gaya gaye tha thi the pucha puchha puche kitne kitna ab tak abhi pehle pichle previous year years'.split(' '));
+  function pqTok(t) { return (String(t).toLowerCase().match(/[a-z0-9]+/g) || []).filter(function (w) { return w.length > 2 && !PQ_STOP.has(w) && !/^20\d\d$/.test(w); }); }
+  function pqNorm(t) { return String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function pqChapters(text) {
+    var q = pqTok(text); if (!q.length) return []; var x = pqNorm(text), out = [];
+    Object.keys(PQ.chapters).forEach(function (id) {
+      var c = PQ.chapters[id], nmn = pqNorm(c[0]), nw = nmn.split(' '), as = new Set(pqTok(c[0] + ' ' + c[1])), sc = 0;
+      q.forEach(function (w) { if (as.has(w)) sc += nw.indexOf(w) >= 0 ? 2 : 1; });
+      if (sc && x.indexOf(nmn) >= 0) sc += 4;
+      if (sc) out.push({ id: id, sc: sc });
+    });
+    out.sort(function (a, b) { return b.sc - a.sc; });
+    if (!out.length) return [];
+    var top = out[0].sc; return out.filter(function (o) { return o.sc >= Math.max(2, top * 0.7); }).slice(0, 4).map(function (o) { return o.id; });
+  }
+  function pqPapers(t) {
+    var x = t.toLowerCase(), y = (x.match(/20\d\d/) || [])[0];
+    if (y === '2025') return [2]; if (y === '2024') return [3];
+    if (/\bjune?\b|\bjun\b|re-?\s?neet/.test(x)) return [0]; if (/\bmay\b/.test(x) && y === '2026') return [1];
+    if (y === '2026') return [0, 1]; return null;
+  }
+  function pqIntent(q) {
+    if (!PQ) return false;
+    var strong = /\b(pyq|pyqs|neet|aipmt|previous|pichh?le|puch+a|puch+e|pooch+a|pooch+e|kitne|20(1|2)\d)\b|\bq\s?\d+/i.test(q);
+    var qw = /\b(question|questions|sawal|sawaal|prashn|paper)\b/i.test(q);
+    var qn = /\bq\s?\d+/i.test(q) && /20(1|2)\d/.test(q);
+    if (!qn && !(strong && (qw || /\b(pyq|neet|aipmt|puch+a|puch+e|kitne)\b/i.test(q)))) return false;
+    if (/samjh|explain|derive|formula|proof|kyun|kaise|\bwhy\b|\bhow\b|solve|hal kar/i.test(q) && !/\b(pyq|neet|aipmt|pichh?le|previous|puch+a|puch+e|kitne|20(1|2)\d)\b/i.test(q)) return false;
+    return true;
+  }
+  function pqLoad() {
+    if (PQIMG) return Promise.resolve(PQIMG);
+    return PQLOAD || (PQLOAD = fetch('pyq-img.json').then(function (r) { if (!r.ok) throw new Error('pyq-img.json nahi mili'); return r.json(); }).then(function (j) { return PQIMG = j; }).catch(function (e) { PQLOAD = null; throw e; }));
+  }
+  function pqBot(html) { var el = addMsg('ai', ''); el.innerHTML = html; scrollEnd(); return el; }
+  function pqHits(ids, papers) {
+    var res = []; (papers || [0, 1, 2, 3]).forEach(function (pi) { var m = PQ.papers[pi].q; Object.keys(m).forEach(function (n) { if (!ids || m[n].some(function (c) { return ids.indexOf(c) >= 0; })) res.push({ pi: pi, n: +n }); }); });
+    return res.sort(function (a, b) { return b.pi === a.pi ? a.n - b.n : a.pi - b.pi; });
+  }
+  async function pqShow(hits, off) {
+    var data = await pqLoad(), sl = hits.slice(off, off + 5);
+    sl.forEach(function (h) {
+      var d = data[h.pi + ':' + h.n]; if (!d) return;
+      var cn = PQ.papers[h.pi].q[h.n].map(function (c) { return PQ.chapters[c][0]; }).join(', ');
+      var el = pqBot('<div class="pyqh"><b>' + esc2(PQ.papers[h.pi].t) + '</b> · Q' + h.n + ' · ' + esc2(cn) + '</div><img class="qimg" alt="Q' + h.n + '" src="data:image/webp;base64,' + d.i + '"><div class="pyqb"><button data-a>✅ Answer</button><button data-e>💡 Samjhao</button></div>');
+      var a = el.querySelector('[data-a]'), e = el.querySelector('[data-e]');
+      a.onclick = function () { a.remove(); var t = d.a === 'drop' ? 'Ye sawal NTA ne <b>drop</b> kiya tha (sabko marks mile).' : 'Sahi answer: <b>Option ' + d.a + '</b>' + (d.b ? ' (Option ' + d.b + ' bhi sahi maana gaya)' : ''); el.insertAdjacentHTML('beforeend', '<div class="pyqa">' + t + '</div>'); scrollEnd(); };
+      e.onclick = async function () {
+        if (!S.key) { el.insertAdjacentHTML('beforeend', '<div class="pyqa">Samjhane ke liye internet aur ⚙ Settings mein Gemini key chahiye.</div>'); return; }
+        e.remove(); var x = document.createElement('div'); x.className = 'pyqa'; x.textContent = 'Samjha raha hoon…'; el.appendChild(x);
+        try {
+          var g = await askGemini(RULES, [{ role: 'user', text: 'Photo mein NEET ka ek physics sawal hai.' + (d.a === 'drop' ? '' : ' NTA answer key ke mutabik sahi option: ' + d.a + '.') + ' Simple Hinglish mein step-by-step samjhao ki ye option kyun sahi hai, zaroori formula likho. Sahi option badalna mat.', img: { mime: 'image/webp', data: d.i } }], function (t) { x.innerHTML = md(t); }, thinkPlan('samjhao', true));
+          x.innerHTML = md(g.text);
+        } catch (er) { x.textContent = '⚠ ' + (er && er.message || 'Jawab nahi aaya'); }
+        scrollEnd();
+      };
+    });
+    var left = hits.length - off - sl.length;
+    if (left > 0) { var more = pqBot('<div class="pyqb"><button>➕ Aur dikhao (' + left + ' baaki)</button></div>'); more.querySelector('button').onclick = function () { more.remove(); pqShow(hits, off + 5); }; }
+  }
+  async function pqAsk(q, ch) {
+    if (!pqIntent(q)) return false;
+    var papers = pqPapers(q), ids = pqChapters(q), nums = [];
+    var m = q.match(/\bq\s?(\d{1,3})\b/ig); if (m) m.forEach(function (x) { nums.push(+x.replace(/\D/g, '')); });
+    if (!ids.length && ch && PQ_OF[ch]) ids = PQ_OF[ch];
+    var pn = papers ? papers.map(function (p) { return PQ.papers[p].t; }).join(' + ') : 'sab papers (2024–2026)';
+    if (!ids.length && nums.length && papers) {
+      var hs = []; papers.forEach(function (pi) { nums.forEach(function (n) { if (PQ.papers[pi].q[n]) hs.push({ pi: pi, n: n }); }); });
+      if (!hs.length) { pqBot('Physics ke sawal sirf Q1 se Q45 (2024 mein Q50) tak hain. Doosre subject abhi is app mein nahi hain.'); return true; }
+      await pqShow(hs, 0); return true;
+    }
+    if (!ids.length) {
+      var all = pqHits(null, papers), cnt = {}; all.forEach(function (h) { PQ.papers[h.pi].q[h.n].forEach(function (c) { cnt[c] = (cnt[c] || 0) + 1; }); });
+      var el = pqBot('<b>' + esc2(pn) + '</b>: physics ke ' + all.length + ' sawal. Chapter chuno 👇<div class="pyqb">' + Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).map(function (c) { return '<button data-c="' + c + '">' + esc2(PQ.chapters[c][0]) + ' (' + cnt[c] + ')</button>'; }).join('') + '</div>');
+      el.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var c = b.dataset.c; pqChapterOut([c], papers); }; });
+      return true;
+    }
+    await pqChapterOut(ids, papers); return true;
+  }
+  async function pqChapterOut(ids, papers) {
+    var hits = pqHits(ids, papers), nm = ids.map(function (c) { return PQ.chapters[c][0]; }).join(' / ');
+    if (!hits.length) { pqBot('<b>' + esc2(nm) + '</b> ka koi sawal nahi mila' + (papers ? ' (' + esc2(papers.map(function (p) { return PQ.papers[p].t; }).join(' + ')) + ' mein).' : '.')); return; }
+    var per = {}; hits.forEach(function (h) { per[h.pi] = (per[h.pi] || 0) + 1; });
+    pqBot('<b>' + esc2(nm) + '</b>: ' + hits.length + ' sawal mile — ' + Object.keys(per).map(function (p) { return esc2(PQ.papers[p].t) + ': ' + per[p]; }).join(', ') + ' <small>(offline)</small><div class="pyqh" style="margin-top:4px">Abhi 2024, 2025 aur 2026 ke papers ka index hai.</div>');
+    await pqShow(hits, 0);
+  }
+
   async function ask0() {
     var q = input.value.trim(); if ((!q && !pend) || busy) return;
     var im = pend; if (!q) q = 'Is file/photo mein jo question/diagram/notes hain unhe padh kar step by step samjhao ya solve karo.'; attReset();
@@ -2273,6 +2373,7 @@
     var ch = +$('aiChapter').value || 0;
     history.push({ role: 'user', text: q, img: im ? 1 : 0 }); var ub = addMsg('user', q);
     if (im && im.url) { var ti = new Image(); ti.src = im.url; ti.className = 'uimg'; ub.insertBefore(ti, ub.firstChild); }
+    if (!im) { try { if (await pqAsk(q, ch)) { history.push({ role: 'ai', text: '(NEET PYQ ke sawal chat mein dikhaye gaye.)' }); save('skc_ai_chat', history.slice(-40)); scrollEnd(); return; } } catch (pe) { addMsg('ai', '\u26a0 PYQ sawal nahi nikal paaya: ' + (pe && pe.message || pe), { err: true }); return; } }
     var engine = pickEngine();
     if (im) {
       if (S.key) engine = 'gemini';
