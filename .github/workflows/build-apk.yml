@@ -28,7 +28,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           mkdir -p www/pdfs www/libs/wasm
-          cp index.html pdf-viewer.html knowledge.js figures.js intro.mp4 pyq-index.js pyq-img.json www/
+          cp index.html pdf-viewer.html knowledge.js figures.js intro.mp4 pyq-index.js pyq-img.json pyq-img2.json www/
           sed -i "s/var APP_BUILD = 0;/var APP_BUILD = ${{ github.run_number }};/" www/index.html
           grep -c "var APP_BUILD = ${{ github.run_number }};" www/index.html
           if [ -n "$HF_TOKEN" ]; then
