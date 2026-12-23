@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Physics Crush Motion</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#020a2e}body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+canvas{max-width:100%;max-height:calc(100% - 60px)}button{font:600 15px system-ui;padding:10px 18px;border:0;border-radius:8px;background:#f5b81f;color:#04104a}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div><button id="re">Dobara chalao</button> <button id="rec">Video download karo</button></div>
+<script>
+const C=document.getElementById('c'),x=C.getContext('2d'),F=document.createElement('canvas');F.width=1080;F.height=1920;const f=F.getContext('2d');
+const cl=v=>Math.max(0,Math.min(1,v)),p=(t,a,b)=>cl((t-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k,TAU=Math.PI*2;
+const out=k=>1-(1-k)**3,io=k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2,back=k=>1+2.7*(k-1)**3+1.7*(k-1)**2;
+const R=i=>{const s=Math.sin(i*91.7)*4375.5;return s-Math.floor(s)};
+function grad(g,y0,y1,cols){const q=g.createLinearGradient(0,y0,0,y1);cols.forEach((c,i)=>q.addColorStop(i/(cols.length-1),c));return q}
+const GOLD=['#fff3b0','#ffc52e','#b97400','#ffdd66'],BLUE=['#1c74ff','#0b2f9e','#03104a'],WHITE=['#ffffff','#ffffff','#cfdcff'];
+function star(g,X,Y,r,a){if(a<=0)return;g.save();g.translate(X,Y);g.globalAlpha=a;g.globalCompositeOperation='lighter';
+ const q=g.createRadialGradient(0,0,0,0,0,r*.6);q.addColorStop(0,'#fff');q.addColorStop(.3,'rgba(255,200,60,.7)');q.addColorStop(1,'rgba(255,180,0,0)');
+ g.fillStyle=q;g.beginPath();g.arc(0,0,r*.6,0,TAU);g.fill();g.fillStyle='#fff';
+ for(const [w,h] of [[r*1.8,r*.035],[r*.035,r*1.8]]){g.beginPath();g.ellipse(0,0,w,h,0,0,TAU);g.fill()}g.restore()}
+// Har akshar alag: gehrai (extrusion) + 3D flip
+function word(g,txt,cy,size,width,cols,depth,side,t,start,gap,mode){
+ g.save();g.font=`italic 900 ${size}px Montserrat,Arial Black,sans-serif`;g.textBaseline='middle';g.textAlign='center';
+ const w=[...txt].map(c=>g.measureText(c).width),tot=w.reduce((a,b)=>a+b),k=width/tot;let X=540-width/2;
+ [...txt].forEach((c,i)=>{const cx=X+w[i]*k/2;X+=w[i]*k;const u=p(t,start+i*gap,start+i*gap+.6);if(!u)return;
+  const e=out(u),b=back(u);g.save();g.globalAlpha=cl(u*3);
+  if(mode=='fly'){g.translate(mix(540+(cx-540)*5,cx,e),mix(cy+(i%2?500:-500),cy,b));const z=mix(4,1,e);g.scale(z*k*Math.cos((1-e)*Math.PI*2),z);g.rotate((1-e)*(R(i)-.5)*2)}
+  else if(mode=='pop'){g.translate(cx,cy);g.scale(k*b,b)}
+  else{g.translate(cx,cy+(1-b)*120);g.scale(k,Math.sin(e*Math.PI/2))}
+  const d=Math.round(depth*(1+2*(1-e)));for(let j=d;j>0;j--){g.fillStyle=side(j/d);g.fillText(c,j*.8,j)}
+  g.fillStyle=grad(g,-size/2,size/2,cols);g.fillText(c,0,0);g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.55)';g.strokeText(c,0,0);g.restore()});
+ g.restore()}
+function ribbon(g,top,e,t){g.save();if(!top){g.translate(1080,1920);g.rotate(Math.PI)}g.translate((e-1)*900,(e-1)*400);const w=Math.sin(t*2)*18;
+ const sh=(dy,fill)=>{g.beginPath();g.moveTo(0,0);g.lineTo(820-dy,0);g.bezierCurveTo(520-dy+w,110,330-dy,400-w,0,560-dy);g.closePath();g.fillStyle=fill;g.fill()};
+ sh(0,grad(g,0,560,['#0a3cc4','#2487ff']));sh(120,grad(g,0,440,['#020d45','#0a35ae']));
+ g.beginPath();g.moveTo(940,0);g.bezierCurveTo(600+w,130,400,450-w,0,610);g.lineWidth=30;g.strokeStyle=grad(g,0,600,GOLD);g.stroke();g.restore()}
+function arc(g,pts,u,w,style){if(!u)return;g.save();g.lineCap='round';g.lineWidth=w;g.strokeStyle=style;g.setLineDash([1400*u,2000]);
+ g.beginPath();g.moveTo(pts[0],pts[1]);g.bezierCurveTo(...pts.slice(2));g.stroke();g.restore()}
+function atom(g,X,Y,r,t,a){g.save();g.translate(X,Y);g.globalAlpha=a;for(let i=0;i<3;i++){g.save();g.rotate(i*TAU/6*2+t*.5);g.strokeStyle='#ffc52e';g.lineWidth=r*.018;
+ g.beginPath();g.ellipse(0,0,r,r*.36,0,0,TAU);g.stroke();const q=t*5+i*2;star(g,Math.cos(q)*r,Math.sin(q)*r*.36,r*.2,a);g.restore()}star(g,0,0,Math.min(r*.55,230),a);g.restore()}
+function badge(g,t){const u=p(t,2,2.55);if(!u)return;g.save();g.translate(540,1010);const z=mix(5,1,out(u)),b=1-.12*Math.sin(Math.PI*p(t,2.55,2.8));
+ g.scale(z*b,z/b);g.rotate(-.035-(1-out(u))*.5);g.globalAlpha=cl(u*3);
+ const shape=(d,fill,dy)=>{g.beginPath();g.moveTo(-370+d,-135+d+dy);g.lineTo(450-d,-135+d+dy);g.quadraticCurveTo(480-d,-130+dy,465-d,-90+dy);g.lineTo(385-d,120-d+dy);g.lineTo(-460+d,135-d+dy);g.closePath();g.fillStyle=fill;g.fill()};
+ for(let j=24;j>0;j-=2)shape(0,'#6e4300',j);shape(0,grad(g,-135,135,GOLD),0);shape(20,grad(g,-120,120,['#1768ee','#06227d','#020b3c']),0);g.restore()}
+function draw(t){
+ const open=out(p(t,1.05,1.6)),shake=(1-p(t,2.5,2.9))*(t>2.5?18:0);
+ x.setTransform(1,0,0,1,0,0);x.fillStyle='#020a2e';x.fillRect(0,0,1080,1920);
+ x.translate(Math.sin(t*90)*shake,Math.cos(t*77)*shake);
+ if(t<1.6){ // bahut paas se shuru
+  const u=io(p(t,0,1.3));atom(x,540,960,mix(2600,240,u),t*2,1-p(t,1.15,1.5));}
+ if(open){x.save();x.beginPath();x.arc(540,960,open*1250,0,TAU);x.clip();
+  const q=x.createRadialGradient(540,900,50,540,900,1150);q.addColorStop(0,'#fff');q.addColorStop(.6,'#eef3ff');q.addColorStop(1,'#a9c1f5');x.fillStyle=q;x.fillRect(0,0,1080,1920);
+  ribbon(x,true,back(p(t,1.2,2.1)),t);ribbon(x,false,back(p(t,1.35,2.25)),t);x.restore();
+  atom(x,540,900,520,t*.4,.13*p(t,2,3));}
+ // poora title ek layer par, taaki lighting sirf uspar pade
+ f.setTransform(1,0,0,1,0,0);f.globalCompositeOperation='source-over';f.clearRect(0,0,1080,1920);
+ arc(f,[360,640,620,480,1180,500,950,790],out(p(t,3.2,3.9)),34,grad(f,500,800,GOLD));
+ arc(f,[400,665,640,540,1030,540,960,760],out(p(t,3.35,4)),18,'#0b46cc');
+ word(f,'Physics',775,250,900,['#1556d8','#08247c','#020a36'],22,k=>`rgb(${mix(90,20,k)},${mix(130,30,k)},${mix(230,90,k)})`,t,1.15,.09,'fly');
+ badge(f,t);
+ word(f,'Crush',1008,220,690,WHITE,14,()=>'#17358f',t,2.4,.07,'pop');
+ word(f,'SKC Physics',1225,100,600,BLUE,8,()=>'#8ea4e0',t,3,.045,'rise');
+ const l=out(p(t,3.4,3.9));f.fillStyle='#06164f';f.fillRect(195-130*l,1222,130*l,9);f.fillRect(885,1222,130*l,9);
+ arc(f,[190,1345,420,1285,660,1290,900,1305],out(p(t,3.55,4.1)),10,grad(f,1285,1345,GOLD));
+ const s=p(t,3.9,4.75);if(s>0&&s<1){f.globalCompositeOperation='source-atop';const X=mix(-500,1600,s),q=f.createLinearGradient(X-170,0,X+170,110);
+  q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(.5,'rgba(255,245,190,.95)');q.addColorStop(1,'rgba(255,255,255,0)');f.fillStyle=q;f.fillRect(0,0,1080,1920)}
+ x.drawImage(F,0,0);
+ const boom=p(t,2.5,3.6);if(boom>0&&boom<1){x.strokeStyle=`rgba(255,190,30,${1-boom})`;x.lineWidth=30*(1-boom);x.beginPath();x.ellipse(540,1010,800*out(boom),420*out(boom),0,0,TAU);x.stroke();
+  for(let i=0;i<60;i++){const a=R(i)*TAU,r=200+out(boom)*(250+R(i+7)*500);star(x,540+Math.cos(a)*r,1010+Math.sin(a)*r*.7,14+R(i+3)*24,1-boom)}}
+ for(const [X,Y,a,b] of [[895,575,3.8,4.6],[540,1140,4.1,4.9],[210,720,4.3,5]])star(x,X,Y,120,Math.sin(Math.PI*p(t,a,b)));
+ star(x,895,575,70,p(t,4.6,5));
+ const fl=Math.sin(Math.PI*p(t,1,1.35));if(fl>0){x.fillStyle=`rgba(255,255,255,${fl*.85})`;x.fillRect(-30,-30,1140,1980)}
+}
+let id,st;function play(done){cancelAnimationFrame(id);st=null;const loop=n=>{st??=n;const t=(n-st)/1000;draw(Math.min(t,5));if(t<5.3)id=requestAnimationFrame(loop);else done&&done()};id=requestAnimationFrame(loop)}
+re.onclick=()=>play();
+rec.onclick=()=>{if(!window.MediaRecorder||!C.captureStream){rec.textContent='Screen record use karein';return}
+ const type=['video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m)),r=new MediaRecorder(C.captureStream(60),{mimeType:type,videoBitsPerSecond:12e6}),d=[];
+ r.ondataavailable=e=>d.push(e.data);r.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(d,{type}));a.download='physics-crush.'+type.split('/')[1];a.click();rec.disabled=false};
+ rec.disabled=true;draw(0);r.start();play(()=>r.stop())};
+let go=false;const begin=()=>{if(!go){go=true;play()}};document.fonts.load('italic 900 100px Montserrat').then(begin,begin);setTimeout(begin,1500);
+</script></body></html>
